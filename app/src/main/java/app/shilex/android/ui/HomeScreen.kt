@@ -104,7 +104,6 @@ fun HomeScreen(
         state.permissionNeeded?.let(askForTool::launch)
     }
     val startListening = {
-        app.shilex.android.store.RecentTouch.startedListening()
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (granted) onStart() else askMic.launch(Manifest.permission.RECORD_AUDIO)
     }

@@ -24,7 +24,7 @@ import java.util.Locale
 
 /** What the assistant did recently, newest first; kept in memory only. */
 @Composable
-fun ActivityScreen(entries: List<ActivityLog.Entry>, onClear: () -> Unit, quiet: Boolean = false) {
+fun ActivityScreen(entries: List<ActivityLog.Entry>, onClear: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Activity", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
@@ -46,8 +46,6 @@ fun ActivityScreen(entries: List<ActivityLog.Entry>, onClear: () -> Unit, quiet:
                 }
             }
         }
-        // A natural break, away from buttons; Play build only, never during a command.
-        app.shilex.android.store.Store.AdBanner(quiet = quiet)
     }
 }
 

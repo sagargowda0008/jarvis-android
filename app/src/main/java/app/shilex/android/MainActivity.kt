@@ -9,13 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.lifecycle.Lifecycle
 import android.view.WindowManager
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import app.shilex.android.assistant.AssistantViewModel
 import app.shilex.android.assistant.VoiceSession
@@ -29,8 +24,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { ShilexApp(assistant) }
         if (savedInstanceState == null) listenIfAsked(intent)
-        runCatching { app.shilex.android.store.Store.updateConsent(this) }
-        watchForBreaks()
         // During a voice-control session this screen keeps the display on while it's visible
         // (in other apps the "Shilex active" chip does it); standby uses the normal timeout.
         lifecycleScope.launch {
@@ -38,44 +31,6 @@ class MainActivity : ComponentActivity() {
                 if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
-    }
-
-    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
-        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) app.shilex.android.store.RecentTouch.down(System.currentTimeMillis())
-        return super.dispatchTouchEvent(event)
-    }
-
-    /**
-     * A conversation or command that ends while this screen is in front is a natural break for
-     * a full-screen ad ([app.shilex.android.store.Ads.naturalBreak] decides; never during voice control).
-     */
-    private fun watchForBreaks() {
-        val local = app.shilex.android.local.LocalTurn.get(this).phase
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                var busy = false
-                combine(assistant.state, local) { s, l ->
-                    s.phase == app.shilex.android.assistant.Phase.Off && l == app.shilex.android.local.LocalPhase.Idle
-                }.distinctUntilChanged().collect { quiet ->
-                    if (quiet && busy) {
-                        delay(BREAK_DELAY_MS) // let the last words finish before anything covers the screen
-                        runCatching {
-                            app.shilex.android.store.Ads.naturalBreak(
-                                this@MainActivity,
-                                // Never during a voice-control session (an ad needs a tap to close).
-                                handsFree = app.shilex.android.control.ControlSession.active.value,
-                                adFree = app.shilex.android.store.Store.state.value.adFree,
-                            )
-                        }
-                    }
-                    busy = !quiet
-                }
-            }
-        }
-    }
-
-    private companion object {
-        const val BREAK_DELAY_MS = 1_200L
     }
 
     override fun onNewIntent(intent: Intent) {

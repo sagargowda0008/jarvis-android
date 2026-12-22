@@ -74,14 +74,4 @@ class ServerReceiptTest {
         assertFalse(allowed(0))
         assertFalse(allowed(hour - PassRules.TOUCH_WINDOW_MS - 1))
     }
-
-    @Test
-    fun theTapThatStartsListeningDoesNotCount() {
-        RecentTouch.down(1_000)
-        RecentTouch.down(50_000) // the mic tap
-        RecentTouch.startedListening()
-        assertTrue(RecentTouch.last == 1_000L)
-        RecentTouch.down(60_000) // typing, or a quick action
-        assertTrue(RecentTouch.last == 60_000L)
-    }
 }

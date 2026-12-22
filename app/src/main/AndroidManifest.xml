@@ -47,10 +47,6 @@
         </intent>
     </queries>
 
-    <!-- Ads don't use a Topics interest profile or attribution reporting. -->
-    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
-
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -60,17 +56,6 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Shilex">
-        <!-- AdMob, both builds (test app id unless ADMOB_APP_ID is set in gradle.properties). -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${admobAppId}" />
-        <!-- Ads start only when an ad may show, not at app start. -->
-        <meta-data
-            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
-            android:value="true" />
-        <meta-data
-            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
-            android:value="true" />
         <!-- Usage statistics stay off until the user says yes in Shilex (data/UsageStats); no
              advertising ID, Android ID or automatic screen names; ads never use them. -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />

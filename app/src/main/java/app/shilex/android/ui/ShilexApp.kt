@@ -119,7 +119,6 @@ private fun Content(
                 Tab.Activity -> ActivityScreen(
                     activity,
                     assistant::clearActivity,
-                    quiet = state.phase == app.shilex.android.assistant.Phase.Off && localPhase == LocalPhase.Idle && task == null,
                 )
                 Tab.Settings -> SettingsScreen(assistant)
             }
