@@ -14,6 +14,7 @@ sealed interface LocalCommand {
     /** [hour] as said (1-12 with a [period], or 0-23); null period means "the next one". */
     data class Alarm(val hour: Int, val minute: Int, val period: Period?) : LocalCommand
     data class OpenApp(val name: String) : LocalCommand
+    data class Call(val target: String) : LocalCommand
     data object Stop : LocalCommand
 
     // Hands-free navigation (NavRouter), carried out through phone control.
@@ -57,7 +58,7 @@ object LocalRouter {
         if (s.isEmpty()) return null
         if (MORE.containsMatchIn(s)) return null // several requests or a message: Gemini's job
         return stop(s) ?: timer(s) ?: alarm(s) ?: torch(s) ?: volume(s) ?: mute(s) ?: media(s) ?: battery(s) ?: time(s)
-            ?: openApp(s)
+            ?: call(s) ?: openApp(s)
     }
 
     fun normalize(text: String): String {
@@ -180,6 +181,15 @@ object LocalRouter {
         else -> null
     }
 
+    private fun call(s: String): LocalCommand? {
+        val raw = CALL_FIRST.matchEntire(s)?.groupValues?.get(2)
+            ?: CALL_KO.matchEntire(s)?.groupValues?.get(1)
+            ?: return null
+        val clean = raw.split(" ").filterNot { it in setOf("to", "at", "on", "the", "number") }.joinToString(" ").trim()
+        if (clean.isEmpty()) return null
+        return LocalCommand.Call(clean)
+    }
+
     private fun openApp(s: String): LocalCommand? {
         val name = OPEN_FIRST.matchEntire(s)?.groupValues?.get(2) ?: OPEN_LAST.matchEntire(s)?.groupValues?.get(1) ?: return null
         val clean = name.split(" ").filterNot { it in setOf("app", "the", "my", "mera", "meri", "application") }.joinToString(" ")
@@ -213,8 +223,10 @@ object LocalRouter {
         "play", "resume", "play music", "resume music", "music play", "music resume", "music on", "music chalu",
         "music chalao", "gaana chalao", "gana chalao", "gaane chalao", "continue music", "play song",
     )
-    private val MORE = Regex("\\b(and|aur|then|phir|message|msg|call|bhejo|send|search|whatsapp pe|on whatsapp)\\b.*\\b\\w+")
+    private val MORE = Regex("\\b(and|aur|then|phir|message|msg|bhejo|send|search|whatsapp pe|on whatsapp)\\b.*\\b\\w+")
     private val NOT_APPS = setOf("timer", "alarm", "music", "torch", "flashlight", "song", "gaana")
+    private val CALL_FIRST = Regex("^(call|dial|phone|ring)\\s+(.+)$")
+    private val CALL_KO = Regex("^(.+?)\\s+ko\\s+(call|phone|ring)$")
     private val OPEN_FIRST = Regex("^(open|launch|start|kholo|khol)\\s+(.+)$")
     private val OPEN_LAST = Regex("^(.+?)\\s+(kholo|khol|kholiye|open|chalu|chalao|start|launch)$")
 }

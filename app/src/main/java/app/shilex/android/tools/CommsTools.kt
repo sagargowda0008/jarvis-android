@@ -43,6 +43,12 @@ object CommsTools {
                 is Recipients.Result.Answer -> return r.json
             }
             if (LockedUse.locked(host.context)) return lockedCall(to, args.optBoolean("confirmed"), host)
+            if (host.hasPermission(Manifest.permission.CALL_PHONE)) {
+                val started = runCatching {
+                    host.context.startActivity(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", to.number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.isSuccess
+                if (started) return Results.done("Calling ${to.name}.")
+            }
             val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", to.number, null))
             return host.openApp(intent, "Phone", "The dialer will open with ${to.name} after you speak; the user taps Call.")
         }

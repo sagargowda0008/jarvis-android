@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.shilex.android.Branding
+import app.shilex.android.assistant.VoiceService
 import app.shilex.android.data.Settings as AppSettings
 
 /** One choice from a short list, as a settings row with a menu. */
@@ -40,6 +41,16 @@ fun <T> ChoiceRow(title: String, detail: String, choices: List<Pair<T, String>>,
 fun VoiceRows() {
     val context = LocalContext.current
     val prefs = remember { AppSettings(context) }
+    var wakeWord by remember { mutableStateOf(prefs.wakeWord) }
+    SwitchRow(
+        "Wake word (\"Hey Shilex\" / \"Hey Siri\")",
+        "Listen in standby so you can wake ${Branding.ASSISTANT_NAME} hands-free.",
+        wakeWord,
+    ) {
+        wakeWord = it
+        prefs.wakeWord = it
+        if (it) VoiceService.startStandby(context) else VoiceService.stop(context)
+    }
     ChoiceRow(
         "${Branding.ASSISTANT_NAME}'s voice",
         "The voice ${Branding.ASSISTANT_NAME} uses for longer answers. Short replies use the phone's voice.",

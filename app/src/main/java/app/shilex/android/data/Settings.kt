@@ -52,6 +52,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("listen_on_open", false)
         set(value) = prefs.edit().putBoolean("listen_on_open", value).apply()
 
+    /** Always-on wake word ("Hey Shilex", "Hey Jarvis", "Hey Siri") via offline Vosk. */
+    var wakeWord: Boolean
+        get() = prefs.getBoolean("wake_word", true)
+        set(value) = prefs.edit().putBoolean("wake_word", value).apply()
+
     /** Opt-in spoken notification briefings ([app.shilex.android.notify.Briefer]). */
     var briefingOn: Boolean
         get() = prefs.getBoolean("briefing_on", false)

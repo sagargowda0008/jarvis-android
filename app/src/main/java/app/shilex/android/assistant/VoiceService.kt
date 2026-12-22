@@ -1,5 +1,6 @@
 package app.shilex.android.assistant
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -29,7 +31,9 @@ import app.shilex.android.Diag
 import app.shilex.android.MainActivity
 import app.shilex.android.R
 import app.shilex.android.data.Network
+import app.shilex.android.data.Settings
 import app.shilex.android.local.LocalTurn
+import app.shilex.android.wake.WakeListener
 
 /**
  * Keeps Shilex running while the user is in other apps during a conversation or a phone-command
@@ -38,6 +42,13 @@ import app.shilex.android.local.LocalTurn
 class VoiceService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var foreground = false
+    private val wakeListener by lazy {
+        WakeListener(this) {
+            if (!LocalTurn.get(this).start()) {
+                VoiceSession.get(this).start()
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -50,7 +61,11 @@ class VoiceService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                VoiceSession.get(this).stop("notification Stop")
+                if (VoiceSession.get(this).active || LocalTurn.get(this).active) {
+                    VoiceSession.get(this).stop("notification Stop")
+                } else {
+                    Settings(this).wakeWord = false
+                }
             }
         }
         update()
@@ -58,17 +73,25 @@ class VoiceService : Service() {
     }
 
     override fun onDestroy() {
+        wakeListener.stop()
         scope.cancel()
         if (instance === this) instance = null
         super.onDestroy()
     }
 
-    /** A session or a command turn running → keep the notification; else stop. */
+    /** A session or a command turn running → keep the notification; else standby wake word or stop. */
     fun update() {
         if (VoiceSession.get(this).active || LocalTurn.get(this).active) {
+            wakeListener.stop()
             show(sessionNotification())
             return
         }
+        if (Settings(this).wakeWord && hasMicPermission(this)) {
+            show(standbyNotification())
+            wakeListener.start()
+            return
+        }
+        wakeListener.stop()
         stopSelf()
     }
 
@@ -97,6 +120,12 @@ class VoiceService : Service() {
     private fun sessionNotification() = builder(CHANNEL)
         .setContentTitle("${Branding.ASSISTANT_NAME} is listening")
         .setContentText("Talk any time. It stops after 3 quiet minutes.")
+        .addAction(0, "Stop", action(ACTION_STOP, 1))
+        .build()
+
+    private fun standbyNotification() = builder(CHANNEL)
+        .setContentTitle("${Branding.ASSISTANT_NAME} wake word active")
+        .setContentText("Say \"Hey Shilex\", \"Hey Jarvis\", or \"Hey Siri\".")
         .addAction(0, "Stop", action(ACTION_STOP, 1))
         .build()
 
@@ -142,10 +171,16 @@ class VoiceService : Service() {
                 return
             }
             // Nothing to run; starting would oblige a notification Android then crashes without.
-            if (!VoiceSession.get(context).active && !LocalTurn.get(context).active) return
+            val shouldStandby = Settings(context).wakeWord && hasMicPermission(context)
+            if (!VoiceSession.get(context).active && !LocalTurn.get(context).active && !shouldStandby) return
             runCatching { ContextCompat.startForegroundService(context, Intent(context, VoiceService::class.java)) }
                 .onFailure { Diag.w("service: could not start (${it.javaClass.simpleName})") }
         }
+
+        fun startStandby(context: Context) = start(context)
+
+        private fun hasMicPermission(context: Context): Boolean =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
         /** A short beep that says "listening now" (after other audio has been paused). */
         fun listeningTone() = tone(ToneGenerator.TONE_PROP_BEEP2, 180)

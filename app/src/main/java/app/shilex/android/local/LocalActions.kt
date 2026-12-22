@@ -1,17 +1,22 @@
 package app.shilex.android.local
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.provider.Settings
 import android.view.KeyEvent
+import androidx.core.content.ContextCompat
 import app.shilex.android.Diag
 import app.shilex.android.control.ControlService
 import app.shilex.android.tools.AppMatch
+import app.shilex.android.tools.ContactsReader
 import app.shilex.android.tools.InstalledApp
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -49,6 +54,7 @@ class LocalActions(private val context: Context) {
         )
         is LocalCommand.Alarm -> alarm(command)
         is LocalCommand.OpenApp -> openApp(command.name)
+        is LocalCommand.Call -> call(command.target)
         LocalCommand.Stop -> {
             // "Cancel": also answers a waiting Allow card with Cancel.
             ControlService.instance?.overlay?.cancelPending()
@@ -153,6 +159,37 @@ class LocalActions(private val context: Context) {
         val app = matches.single()
         val intent = pm.getLaunchIntentForPackage(app.packageName) ?: return LocalResult("${app.label} can't be opened from outside.")
         return if (start(intent)) LocalResult("") else LocalResult("${app.label} didn't open.")
+    }
+
+    private fun call(target: String): LocalResult {
+        val number: String
+        val label: String
+        if (target.count(Char::isDigit) >= 6) {
+            number = target.filter { it.isDigit() || it == '+' }
+            label = number
+        } else {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                return LocalResult("Allow Contacts permission in Settings so I can look up $target.")
+            }
+            val matches = ContactsReader(context).search(target)
+            if (matches.isEmpty()) return LocalResult("No contact called $target.")
+            if (matches.size > 1) {
+                return LocalResult("Found ${matches.take(3).joinToString { it.name }}. Say the full name.")
+            }
+            val contact = matches.single()
+            val phone = contact.numbers.firstOrNull()?.number
+                ?: return LocalResult("${contact.name} has no phone number saved.")
+            number = phone
+            label = contact.name
+        }
+        val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+        val action = if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
+        val intent = Intent(action, Uri.fromParts("tel", number, null))
+        return if (start(intent)) {
+            LocalResult(if (canCall) "Calling $label." else "Opening dialer for $label.")
+        } else {
+            LocalResult("Could not start the call.")
+        }
     }
 
     // Android lets apps with a running Accessibility service open other apps from the background.

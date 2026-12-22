@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         VoiceSession.get(this).screenVisible = true
+        app.shilex.android.assistant.VoiceService.startStandby(this)
     }
 
     // Leaving the screen no longer stops listening: VoiceService keeps the session going.

@@ -13,6 +13,7 @@ val LocalCommand.label: String
         is LocalCommand.Timer -> "Timer"
         is LocalCommand.Alarm -> "Alarm"
         is LocalCommand.OpenApp -> "Open ${command.name}"
+        is LocalCommand.Call -> "Call ${command.target}"
         LocalCommand.Stop -> "Stop"
         LocalCommand.Back -> "Back"
         LocalCommand.Home -> "Home"
