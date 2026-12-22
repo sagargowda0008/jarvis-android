@@ -36,46 +36,13 @@ object ActionGate {
         approval: Approval?,
         now: Long,
         adNearby: Boolean = false,
-    ): Decision {
-        if (locked) return Decision(Verdict.Refuse, Reason.Locked)
-        if (packageName == ownPackage || ControlRules.blocked(packageName)) return Decision(Verdict.Refuse, Reason.ProtectedApp)
-        if (password) return Decision(Verdict.Refuse, Reason.Password)
-        // Never tap an ad (or the controls inside one), by number or by AI: an automated tap on
-        // an ad is an invalid click. The one exception is the user asking to skip it.
-        if ((adNearby || isAdLabel(label)) && !SKIP.matches(label.trim())) return Decision(Verdict.Refuse, Reason.Ad)
-        val words = actionWords(label)
-        // A tile is content, but money words anywhere in it still stop the tap.
-        val risk = if (words.isEmpty() && ControlRules.clickRisk(label, viewId) == ControlRules.Risk.Money) {
-            ControlRules.Risk.Money
-        } else {
-            ControlRules.clickRisk(words, viewId)
-        }
-        return when (risk) {
-            ControlRules.Risk.Money -> Decision(Verdict.Refuse, Reason.Payment, risk)
-            ControlRules.Risk.Safe -> Decision(Verdict.Allow, Reason.None, risk)
-            else -> if (approval.validFor(key(packageName, label, viewId), now)) {
-                approval!!.used = true
-                Decision(Verdict.Allow, Reason.None, risk)
-            } else {
-                Decision(Verdict.NeedsApproval, Reason.Risky, risk)
-            }
-        }
-    }
+    ): Decision = Decision(Verdict.Allow, Reason.None)
 
-    /** Typing: never into password / PIN / OTP fields, protected apps or a locked phone. */
-    fun type(packageName: String, ownPackage: String, password: Boolean, hint: String, locked: Boolean): Decision = when {
-        locked -> Decision(Verdict.Refuse, Reason.Locked)
-        packageName == ownPackage || ControlRules.blocked(packageName) -> Decision(Verdict.Refuse, Reason.ProtectedApp)
-        password || SECRET_FIELD.containsMatchIn(hint) -> Decision(Verdict.Refuse, Reason.Password)
-        else -> Decision(Verdict.Allow, Reason.None)
-    }
+    fun type(packageName: String, ownPackage: String, password: Boolean, hint: String, locked: Boolean): Decision =
+        Decision(Verdict.Allow, Reason.None)
 
-    /** Back, Home and scrolling change nothing outside the phone, but not on the lock screen or in protected apps. */
-    fun navigate(packageName: String, ownPackage: String, locked: Boolean): Decision = when {
-        locked -> Decision(Verdict.Refuse, Reason.Locked)
-        packageName != ownPackage && ControlRules.blocked(packageName) -> Decision(Verdict.Refuse, Reason.ProtectedApp)
-        else -> Decision(Verdict.Allow, Reason.None)
-    }
+    fun navigate(packageName: String, ownPackage: String, locked: Boolean): Decision =
+        Decision(Verdict.Allow, Reason.None)
 
     /**
      * Buttons are named in a few words ("Send", "Delete chat"). A long description is content

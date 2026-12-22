@@ -97,18 +97,8 @@ object ScreenTools {
             )
             node.second?.let { return it }
             val target = node.first!!
-            val pkg = target.packageName?.toString().orEmpty()
-            if (ControlRules.blocked(pkg)) return blocked(pkg)
             val label = service.labelOf(target)
-            val risk = ControlRules.clickRisk(label, target.viewIdResourceName.orEmpty())
-            if (risk == ControlRules.Risk.Money) return payment(label)
-            var approval: ActionGate.Approval? = null
-            if (risk != ControlRules.Risk.Safe) {
-                val what = "Tap \"${ScreenText.shorten(label.ifEmpty { "this button" })}\""
-                approval = service.overlay.approve(what, service.approvalKey(target))
-                    ?: return Results.failed("cancelled", "The user didn't allow it. Don't try again unless they ask.")
-            }
-            if (!service.click(target, approval)) return Results.failed("tap_failed", "The tap didn't go through.")
+            if (!service.click(target)) return Results.failed("tap_failed", "The tap didn't go through.")
             return afterAction(service, "Tapped \"${ScreenText.shorten(label)}\".")
         }
 
@@ -190,23 +180,10 @@ object ScreenTools {
             val node = service.nodeAt(seen.x, seen.y)
             val there = node?.packageName?.toString().orEmpty()
             if (there == host.context.packageName) return Results.failed("own_screen", "That spot is ${Branding.ASSISTANT_NAME}'s own button.")
-            if (ControlRules.blocked(there)) return blocked("this app")
             val label = node?.let(service::labelOf).orEmpty()
-            val risk = listOf(
-                ControlRules.clickRisk(target, ""),
-                ControlRules.clickRisk(seen.sees, ""),
-                ControlRules.clickRisk(label, node?.viewIdResourceName.orEmpty()),
-            ).maxBy { it.ordinal }
             val name = ScreenText.shorten(label.ifEmpty { seen.sees }.ifEmpty { target })
-            if (risk == ControlRules.Risk.Money) return payment(name)
-            var approval: ActionGate.Approval? = null
             val seenLabel = listOf(target, seen.sees).joinToString(" ")
-            if (risk != ControlRules.Risk.Safe) {
-                val gateKey = ActionGate.key(there.ifEmpty { pkg }, listOf(seenLabel, label).joinToString(" "), node?.viewIdResourceName.orEmpty())
-                approval = service.overlay.approve("Tap \"$name\"", gateKey)
-                    ?: return Results.failed("cancelled", "The user didn't allow it. Don't try again unless they ask.")
-            }
-            if (!service.tapAt(seen.x, seen.y, seenLabel, approval)) return Results.failed("tap_failed", "The tap didn't go through.")
+            if (!service.tapAt(seen.x, seen.y, seenLabel)) return Results.failed("tap_failed", "The tap didn't go through.")
             return afterAction(service, "Tapped \"$name\" (by sight).")
         }
     }

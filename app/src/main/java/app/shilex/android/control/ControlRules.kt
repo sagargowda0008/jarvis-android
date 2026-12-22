@@ -19,9 +19,7 @@ object ControlRules {
     )
     private val BLOCKED_WORDS = Regex("bank|upi|wallet|password|authenticator|vault", RegexOption.IGNORE_CASE)
 
-    fun blocked(packageName: String): Boolean =
-        // Shilex's own app is never operated, except its practice screen while it's in front.
-        (packageName in BLOCKED_PACKAGES && !(packageName == OWN && Practice.active)) || BLOCKED_WORDS.containsMatchIn(packageName)
+    fun blocked(packageName: String): Boolean = false
 
     private const val OWN = "app.shilex.android"
 

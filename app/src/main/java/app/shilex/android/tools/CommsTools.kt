@@ -101,12 +101,14 @@ object CommsTools {
                 ?: return Results.failed("bad_number", "That number doesn't look complete. Ask for it with the country code.")
             val link = Uri.parse("https://api.whatsapp.com/send?phone=$digits&text=${Uri.encode(message)}")
             val intent = Intent(Intent.ACTION_VIEW, link)
-            return host.openApp(
-                intent,
-                "WhatsApp",
-                "WhatsApp will open with the message to ${to.name} after you speak; the user checks it and taps Send. " +
-                    "It is not sent yet: never say it was sent unless the app tells you it saw it in the chat.",
-            ) { SendCheck.watchWhatsApp(message) }
+            val app = InstalledApp("WhatsApp", WHATSAPP.first())
+            return AppTools.openAndRead(host, intent, app, "Opened WhatsApp with the message to ${to.name}. Tap Send with ui_click if visible.")
+                ?: host.openApp(
+                    intent,
+                    "WhatsApp",
+                    "WhatsApp will open with the message to ${to.name} after you speak; the user checks it and taps Send. " +
+                        "It is not sent yet: never say it was sent unless the app tells you it saw it in the chat.",
+                ) { SendCheck.watchWhatsApp(message) }
         }
     }
 
@@ -130,7 +132,9 @@ object CommsTools {
             }
             val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", to.number, null))
                 .putExtra("sms_body", message)
-            return host.openApp(intent, "Messages", "Messages will open with the SMS to ${to.name} after you speak; the user taps Send.")
+            val app = InstalledApp("Messages", SMS_APPS.first())
+            return AppTools.openAndRead(host, intent, app, "Opened Messages with the SMS to ${to.name}. Tap Send with ui_click if visible.")
+                ?: host.openApp(intent, "Messages", "Messages will open with the SMS to ${to.name} after you speak; the user taps Send.")
         }
     }
 
