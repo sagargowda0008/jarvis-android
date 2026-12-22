@@ -153,10 +153,8 @@ class LocalActions(private val context: Context) {
         val pm = context.packageManager
         val matches = apps(name)
         // Several matches need a question, and opening from the background needs phone control.
-        if (matches.size != 1 || !canOpenApps()) {
-            return if (matches.isEmpty()) LocalResult("I couldn't find an app called $name.") else LocalResult("", handOff = true)
-        }
-        val app = matches.single()
+        if (matches.isEmpty()) return LocalResult("I couldn't find an app called $name.")
+        val app = matches.first()
         val intent = pm.getLaunchIntentForPackage(app.packageName) ?: return LocalResult("${app.label} can't be opened from outside.")
         return if (start(intent)) LocalResult("") else LocalResult("${app.label} didn't open.")
     }

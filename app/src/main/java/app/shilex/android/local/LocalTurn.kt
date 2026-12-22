@@ -240,6 +240,11 @@ class LocalTurn private constructor(private val context: Context) {
             return
         }
         if (command == null) {
+            if (!app.shilex.android.data.Network.online(context)) {
+                Diag.i("local: offline and no local match")
+                reply(LocalResult("I didn't catch that offline. Try call, open app, volume, flashlight, timer, or alarm."))
+                return
+            }
             Diag.i("local: no local match, asking Gemini")
             handOff(texts.firstOrNull())
             return

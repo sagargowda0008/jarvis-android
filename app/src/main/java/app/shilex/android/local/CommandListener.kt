@@ -104,14 +104,21 @@ class CommandListener(private val context: Context, private val events: Events) 
                     if (tried != null && missing.add(tried)) {
                         Diag.w("local: ${tried.first} not available here (error $error), trying the next choice")
                         currentKind?.let(::listen)
+                    } else if (offline.available()) {
+                        Diag.i("local: falling back to Vosk offline speech")
+                        listen("offline")
                     } else {
                         events.unavailable()
                     }
                 }
                 else -> {
-                    // The recogniser can't run (no offline pack, no network): Gemini hears it instead.
-                    Diag.w("local: speech error $error, using Gemini")
-                    events.unavailable()
+                    if (currentKind != "offline" && offline.available()) {
+                        Diag.i("local: speech error $error, falling back to Vosk offline speech")
+                        listen("offline")
+                    } else {
+                        Diag.w("local: speech error $error, using Gemini")
+                        events.unavailable()
+                    }
                 }
             }
         }
